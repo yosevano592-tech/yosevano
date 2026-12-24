@@ -496,7 +496,7 @@ mod android_gpu_guard {
     /// Detects Android devices whose vendor Vulkan HAL crashes inside vkQueueSubmit
     /// on the first rendered frame (e.g. MediaTek MT6765 / PowerVR Rogue GE8320
     /// `vulkan.mt6765.so` null-pointer SIGSEGV) while native OpenGL ES 3 works cleanly.
-    fn known_broken_vulkan_reason() -> Option<String> {
+    pub(crate) fn known_broken_vulkan_reason() -> Option<String> {
         const KNOWN_BROKEN_LIBS: &[&str] = &[
             "/vendor/lib64/hw/vulkan.mt6765.so",
             "/vendor/lib/hw/vulkan.mt6765.so",
@@ -700,9 +700,16 @@ pub(crate) fn wgpu_setup(mut setup: egui_wgpu::WgpuSetupCreateNew) -> egui_wgpu:
                 setup.instance_descriptor.backends = egui_wgpu::wgpu::Backends::GL;
             }
             "vulkan" => {
-                log::info!("rustudio: user selected Vulkan in Studio Settings");
-                android_gpu_guard::clear_failed_state();
-                setup.instance_descriptor.backends = egui_wgpu::wgpu::Backends::VULKAN;
+                // Vulkan di driver yang sudah diketahui crash (PowerVR B-Series, dll.)
+                // dipaksa ke OpenGL ES 3 supaya tidak device lost saat model besar.
+                if android_gpu_guard::known_broken_vulkan_reason().is_some() {
+                    log::warn!("rustudio: Vulkan not used on this driver, booting OpenGL ES 3 instead");
+                    setup.instance_descriptor.backends = egui_wgpu::wgpu::Backends::GL;
+                } else {
+                    log::info!("rustudio: user selected Vulkan in Studio Settings");
+                    android_gpu_guard::clear_failed_state();
+                    setup.instance_descriptor.backends = egui_wgpu::wgpu::Backends::VULKAN;
+                }
             }
             _ => {
                 if android_gpu_guard::should_force_gles() {
