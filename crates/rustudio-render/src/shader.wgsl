@@ -1198,6 +1198,7 @@ fn see_out(c: vec3<f32>, w: f32, a: f32) -> vec4<f32> {
 
 @fragment
 fn fs_part(in: PartOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+    if (true) { return vec4<f32>(1.0, 0.0, 1.0, 1.0); }
     return part_shade(in, front);
 }
 
@@ -1377,11 +1378,13 @@ fn shade_opaque_low(in: PartOut, use_shadow_map: bool) -> vec4<f32> {
 
 @fragment
 fn fs_part_opaque_low(in: PartOut) -> @location(0) vec4<f32> {
+    if (true) { return vec4<f32>(1.0, 0.0, 1.0, 1.0); }
     return shade_opaque_low(in, false);
 }
 
 @fragment
 fn fs_part_opaque_shadowed(in: PartOut) -> @location(0) vec4<f32> {
+    if (true) { return vec4<f32>(1.0, 0.0, 1.0, 1.0); }
     return shade_opaque_low(in, true);
 }
 
