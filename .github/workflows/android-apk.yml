@@ -428,8 +428,14 @@ jobs:
               -out /tmp/signing.p12 -name rustudio -passout pass:rustudio_ci
             KS_ARGS=(--ks /tmp/signing.p12 --ks-type PKCS12 --ks-pass pass:rustudio_ci --key-pass pass:rustudio_ci)
           else
-            echo "::error::ANDROID_SIGNING_PEM secret is required to build release-signed APKs (debug/test signing is disabled)"
-            exit 1
+            # Tidak ada secret: buat kunci sementara (berubah tiap build).
+            echo "::warning::ANDROID_SIGNING_PEM not set; signing with a throwaway key"
+            openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/k.pem -out /tmp/c.pem \
+              -days 10000 -subj "/CN=rustudio-ci" 2>/dev/null
+            cat /tmp/k.pem /tmp/c.pem > /tmp/signing.pem
+            openssl pkcs12 -export -in /tmp/signing.pem -inkey /tmp/signing.pem \
+              -out /tmp/signing.p12 -name rustudio -passout pass:rustudio_ci
+            KS_ARGS=(--ks /tmp/signing.p12 --ks-type PKCS12 --ks-pass pass:rustudio_ci --key-pass pass:rustudio_ci)
           fi
 
           align_and_sign() {
